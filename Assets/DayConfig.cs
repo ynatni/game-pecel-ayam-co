@@ -22,4 +22,6 @@ public class DayConfig : ScriptableObject
     public int pricePerItem = 50;
     public int tipMax = 3;
     public float respawnMin = 1.5f, respawnMax = 3f;
+
+    public Sprite daySignSprite; // gambar papan kayu untuk hari ini
 }

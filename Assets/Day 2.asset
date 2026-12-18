@@ -14,10 +14,15 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DayConfig
   day: 1
   dayDuration: 150
+  customersMin: 5
+  customersMax: 7
   baseItems: 0000000000000000i
   optionalItems: 00000000i
+  minExtra: 1
+  maxExtra: 2
   patience: 35
   pricePerItem: 50
   tipMax: 3
   respawnMin: 1.5
   respawnMax: 3
+  daySignSprite: {fileID: -3126859622614863477, guid: da071f691669f784cb4cbc019ad93bf3, type: 3}
