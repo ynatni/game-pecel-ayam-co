@@ -16,10 +16,10 @@ MonoBehaviour:
   dayDuration: 150
   customersMin: 5
   customersMax: 7
-  baseItems: 0000000000000000i
-  optionalItems: 000000000000000000000000i
+  baseItems: 0000000002000000i
+  optionalItems: 05000000040000000700000006000000i
   minExtra: 1
-  maxExtra: 2
+  maxExtra: 6
   patience: 35
   pricePerItem: 50
   tipMax: 3

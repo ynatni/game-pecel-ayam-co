@@ -31,9 +31,39 @@ public static class OrderFactory
     public static Order Create(DayConfig cfg)
     {
         var o = new Order();
-        o.Items.AddRange(cfg.baseItems);
-        foreach (var opt in cfg.optionalItems)
-            if (Random.value < 0.5f) o.Items.Add(opt);   // tahu/tempe opsional
+        if (cfg == null) return o;
+
+        var unique = new HashSet<IngredientType>();
+
+        // 1. Bahan wajib (selalu ada, tanpa duplikat)
+        if (cfg.baseItems != null)
+        {
+            foreach (var item in cfg.baseItems)
+                unique.Add(item);
+        }
+
+        // 2. Ambil acak sebanyak [minExtra..maxExtra] dari optionalItems (unik)
+        if (cfg.optionalItems != null && cfg.optionalItems.Count > 0)
+        {
+            var pool = new List<IngredientType>(cfg.optionalItems.Distinct());
+            pool.RemoveAll(x => unique.Contains(x));
+
+            // Fisher-Yates shuffle
+            for (int i = pool.Count - 1; i > 0; i--)
+            {
+                int j = Random.Range(0, i + 1);
+                (pool[i], pool[j]) = (pool[j], pool[i]);
+            }
+
+            int minEx = Mathf.Max(0, cfg.minExtra);
+            int maxEx = Mathf.Max(minEx, cfg.maxExtra);
+            int extraCount = Mathf.Clamp(Random.Range(minEx, maxEx + 1), 0, pool.Count);
+
+            for (int i = 0; i < extraCount; i++)
+                unique.Add(pool[i]);
+        }
+
+        o.Items.AddRange(unique);
         return o;
     }
 }

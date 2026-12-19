@@ -27,6 +27,7 @@ public class GameManager : MonoBehaviour
     [SerializeField] private DayConfig[] days;       // Day1..Day5, urut
     [SerializeField] private int startHour = 8;
     [SerializeField] private int endHour = 17;
+    [SerializeField] private DaySign daySign; // drag HangingSignDAY1_0 ke Inspector
 
     // ---------- State (hanya bisa dibaca dari luar) ----------
     public DayConfig Config { get; private set; }
@@ -40,6 +41,7 @@ public class GameManager : MonoBehaviour
     public bool IsLastDay => days != null && CurrentDay >= days.Length;
 
     public event Action OnDayEnded;
+    public event Action<int, int> OnMoneyChanged; // (moneyToday, totalMoneyIncludingToday)
 
     // ---------- Internal ----------
     const string IconFolder = "Icons";               // Assets/Resources/Icons
@@ -61,6 +63,9 @@ public class GameManager : MonoBehaviour
             Config = days[Mathf.Clamp(CurrentDay - 1, 0, days.Length - 1)];
             if (Config == null)
                 throw new GameConfigException("Ada elemen kosong di array 'days'.");
+
+            if (daySign != null)
+                daySign.SetDay(Config);
 
             LoadIcons();
 
@@ -133,6 +138,7 @@ public class GameManager : MonoBehaviour
             case OrderResult.Satisfied:
                 Satisfied++;
                 MoneyToday += money;
+                OnMoneyChanged?.Invoke(MoneyToday, TotalMoney + MoneyToday);
                 break;
             case OrderResult.Timeout:
                 Timeouts++;
@@ -151,7 +157,7 @@ public class GameManager : MonoBehaviour
     }
 
     // ---------- Akhir hari ----------
-    void EndDay()
+    public void EndDay()
     {
         if (!IsPlaying) return;                       // cegah terpanggil dua kali
         CancelInvoke(nameof(EndDay));                 // batalkan jadwal lain kalau waktu habis lebih dulu
@@ -160,5 +166,19 @@ public class GameManager : MonoBehaviour
         TotalMoney += MoneyToday;
         Time.timeScale = 0f;                          // bekukan scene
         OnDayEnded?.Invoke();                         // HUD menampilkan panel ringkasan
+    }
+
+    public void NextDay()
+    {
+        Time.timeScale = 1f;
+
+        if (days != null && days.Length > 0)
+            CurrentDay = Mathf.Min(CurrentDay + 1, days.Length);
+        else
+            CurrentDay++;
+
+        UnityEngine.SceneManagement.SceneManager.LoadScene(
+            UnityEngine.SceneManagement.SceneManager.GetActiveScene().name
+        );
     }
 }

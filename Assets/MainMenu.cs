@@ -7,11 +7,6 @@ using UnityEngine.UI;
 
 public class MainMenu : MonoBehaviour
 {
-    [Header("Tombol utama")]
-    [SerializeField] private Button startButton;
-    [SerializeField] private Button settingsButton;
-    [SerializeField] private Button exitButton;
-
     [Header("Nama warung (opsional)")]
     [SerializeField] private bool askShopName = true;      // false = START langsung ke gameplay
     [SerializeField] private GameObject namePanel;
@@ -19,9 +14,6 @@ public class MainMenu : MonoBehaviour
     [SerializeField] private TMP_Text errorText;
     [SerializeField] private Button confirmNameButton;
     [SerializeField] private Button cancelNameButton;
-
-    [Header("Pengaturan")]
-    [SerializeField] private SettingsPanel settingsPanel;
 
     [Header("Keluar (opsional)")]
     [SerializeField] private GameObject exitConfirmPanel;  // kosongkan = EXIT langsung keluar
@@ -34,29 +26,21 @@ public class MainMenu : MonoBehaviour
     void Start()
     {
         Time.timeScale = 1f;
-        SettingsPanel.ApplySaved();                         // volume dan kualitas tersimpan langsung berlaku
-
-        // hanya piksel gambar yang bisa diklik (butuh Read/Write di sprite)
-        foreach (var b in new[] { startButton, settingsButton, exitButton })
-            if (b != null && b.image != null) b.image.alphaHitTestMinimumThreshold = 0.1f;
-
-        startButton.onClick.AddListener(OnStartClicked);
-        settingsButton.onClick.AddListener(() => settingsPanel.Open());
-        exitButton.onClick.AddListener(OnExitClicked);
 
         if (namePanel != null)
         {
             namePanel.SetActive(false);
-            confirmNameButton.onClick.AddListener(OnConfirmName);
-            cancelNameButton.onClick.AddListener(() => namePanel.SetActive(false));
-            nameInput.onValueChanged.AddListener(_ => errorText.text = "");
+            if (confirmNameButton != null) confirmNameButton.onClick.AddListener(OnConfirmName);
+            if (cancelNameButton != null) cancelNameButton.onClick.AddListener(() => namePanel.SetActive(false));
+            if (nameInput != null && errorText != null)
+                nameInput.onValueChanged.AddListener(_ => errorText.text = "");
         }
 
         if (exitConfirmPanel != null)
         {
             exitConfirmPanel.SetActive(false);
-            exitYesButton.onClick.AddListener(Quit);
-            exitNoButton.onClick.AddListener(() => exitConfirmPanel.SetActive(false));
+            if (exitYesButton != null) exitYesButton.onClick.AddListener(Quit);
+            if (exitNoButton != null) exitNoButton.onClick.AddListener(() => exitConfirmPanel.SetActive(false));
         }
     }
 
@@ -66,17 +50,16 @@ public class MainMenu : MonoBehaviour
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
         if (namePanel != null && namePanel.activeSelf) namePanel.SetActive(false);
         else if (exitConfirmPanel != null && exitConfirmPanel.activeSelf) exitConfirmPanel.SetActive(false);
-        else if (settingsPanel != null && settingsPanel.gameObject.activeSelf) settingsPanel.Close();
     }
 
-    // ---------- START ----------
-    void OnStartClicked()
+    // ---------- START (hubungkan ke On Click () SpriteButton START) ----------
+    public void OnStartClicked()
     {
         if (askShopName && namePanel != null)
         {
-            errorText.text = "";
+            if (errorText != null) errorText.text = "";
             namePanel.SetActive(true);
-            nameInput.ActivateInputField();
+            if (nameInput != null) nameInput.ActivateInputField();
         }
         else BeginGame();
     }
@@ -85,12 +68,18 @@ public class MainMenu : MonoBehaviour
     {
         try
         {
+            if (nameInput == null)
+            {
+                BeginGame();
+                return;
+            }
+
             PlayerPrefs.SetString("warung", Validate(nameInput.text));
             BeginGame();
         }
         catch (ArgumentException e)
         {
-            errorText.text = e.Message;                     // pesan validasi tampil di layar
+            if (errorText != null) errorText.text = e.Message;
         }
     }
 
@@ -112,19 +101,24 @@ public class MainMenu : MonoBehaviour
         SceneManager.LoadScene(gameplaySceneName);
     }
 
-    // ---------- EXIT ----------
-    void OnExitClicked()
+    // ---------- EXIT (hubungkan ke On Click () SpriteButton EXIT) ----------
+    public void OnExitClicked()
     {
         if (exitConfirmPanel != null) exitConfirmPanel.SetActive(true);
         else Quit();
     }
-
-    void Quit()
+    public void CloseExitConfirm()
     {
-#if UNITY_EDITOR
+        if (exitConfirmPanel != null)
+            exitConfirmPanel.SetActive(false);
+    }
+
+    public void Quit()
+    {
+    #if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false;    // di editor: hentikan Play
-#else
+    #else
         Application.Quit();
-#endif
+    #endif
     }
 }

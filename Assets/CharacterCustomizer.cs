@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using System.Collections.Generic;
+using UnityEngine.SceneManagement;
 
 public class CharacterCustomizer : MonoBehaviour
 {
@@ -26,13 +26,21 @@ public class CharacterCustomizer : MonoBehaviour
     public Sprite[] listBaju;
     public Sprite[] listRambut;
 
+    [Header("Navigasi Balik")]
+    public string gameplaySceneName = "GameplayScene";
+    public const string PrefOpenTabletKey = "OpenTabletOnLoad";
+
+    private bool isSaving;
+
     void Start()
     {
-        // Saat game dimulai, langsung tampilkan kategori Baju sebagai default
+        // 1. Terapkan pilihan tersimpan dulu (kalau ada)
+        LoadSavedSelection();
+
+        // 2. Tampilkan kategori Baju sebagai default di scroll view
         TampilkanKategori(listBaju, imgBaju);
     }
 
-    // Fungsi ini akan dipanggil oleh tombol kategori (Baju, Rambut, Mata, dll.)
     public void PilihKulit()  { TampilkanKategori(listKulit, imgKulit); }
     public void PilihMata()   { TampilkanKategori(listMata, imgMata); }
     public void PilihHidung() { TampilkanKategori(listHidung, imgHidung); }
@@ -43,7 +51,6 @@ public class CharacterCustomizer : MonoBehaviour
 
     void TampilkanKategori(Sprite[] daftarSprite, Image targetLayer)
     {
-        // 1. Bersihkan tombol item sebelumnya di Content
         foreach (Transform child in contentPanel)
         {
             Destroy(child.gameObject);
@@ -51,12 +58,10 @@ public class CharacterCustomizer : MonoBehaviour
 
         if (daftarSprite == null || daftarSprite.Length == 0) return;
 
-        // 2. Buat tombol baru sesuai jumlah sprite di kategori ini
         foreach (Sprite sprite in daftarSprite)
         {
             GameObject tombolBaru = Instantiate(itemButtonPrefab, contentPanel);
 
-            // Cari objek "Icon" di dalam prefab ItemButton dan ganti gambarnya
             Image iconImage = tombolBaru.transform.Find("Icon")?.GetComponent<Image>();
             if (iconImage != null)
             {
@@ -64,15 +69,71 @@ public class CharacterCustomizer : MonoBehaviour
                 iconImage.preserveAspect = true;
             }
 
-            // Saat tombol diklik, ganti gambar di karakter preview
             Button btn = tombolBaru.GetComponent<Button>();
             if (btn != null)
             {
                 Sprite selectedSprite = sprite;
-                btn.onClick.AddListener(() => {
-                    targetLayer.sprite = selectedSprite;
+                btn.onClick.AddListener(() =>
+                {
+                    if (targetLayer != null)
+                        targetLayer.sprite = selectedSprite;
                 });
             }
         }
+    }
+
+    public void SaveAndBackToTablet()
+    {
+        if (isSaving) return;
+        isSaving = true;
+
+        SaveSelection();
+        PlayerPrefs.SetInt(PrefOpenTabletKey, 1);
+        PlayerPrefs.Save();
+
+        Time.timeScale = 1f;
+        if (!string.IsNullOrEmpty(gameplaySceneName))
+            SceneManager.LoadScene(gameplaySceneName);
+    }
+
+    public void SaveSelection()
+    {
+        SaveLayerIndex("CharIdx_Kulit",  imgKulit,  listKulit);
+        SaveLayerIndex("CharIdx_Mata",   imgMata,   listMata);
+        SaveLayerIndex("CharIdx_Hidung", imgHidung, listHidung);
+        SaveLayerIndex("CharIdx_Mulut",  imgMulut,  listMulut);
+        SaveLayerIndex("CharIdx_Celana", imgCelana, listCelana);
+        SaveLayerIndex("CharIdx_Baju",   imgBaju,   listBaju);
+        SaveLayerIndex("CharIdx_Rambut", imgRambut, listRambut);
+    }
+
+    public void LoadSavedSelection()
+    {
+        LoadLayerIndex("CharIdx_Kulit",  imgKulit,  listKulit);
+        LoadLayerIndex("CharIdx_Mata",   imgMata,   listMata);
+        LoadLayerIndex("CharIdx_Hidung", imgHidung, listHidung);
+        LoadLayerIndex("CharIdx_Mulut",  imgMulut,  listMulut);
+        LoadLayerIndex("CharIdx_Celana", imgCelana, listCelana);
+        LoadLayerIndex("CharIdx_Baju",   imgBaju,   listBaju);
+        LoadLayerIndex("CharIdx_Rambut", imgRambut, listRambut);
+    }
+
+    void SaveLayerIndex(string key, Image img, Sprite[] list)
+    {
+        if (img == null || img.sprite == null || list == null || list.Length == 0) return;
+
+        int index = System.Array.IndexOf(list, img.sprite);
+        if (index >= 0)
+            PlayerPrefs.SetInt(key, index);
+    }
+
+    void LoadLayerIndex(string key, Image img, Sprite[] list)
+    {
+        if (img == null || list == null || list.Length == 0) return;
+        if (!PlayerPrefs.HasKey(key)) return;
+
+        int index = PlayerPrefs.GetInt(key, -1);
+        if (index >= 0 && index < list.Length && list[index] != null)
+            img.sprite = list[index];
     }
 }
